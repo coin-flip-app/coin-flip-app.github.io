@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coin Flip App">
+<meta name="theme-color" content="#2a0610">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Coin Flip App</title>
+<meta name="claude:search" content="A coin flip app with a realistic spinning quarter, showing photos of a real quarter: the portrait side for heads and the eagle side for tails. Tap the coin or press Flip to toss it in the air, and a running tally counts heads and tails. Set on a deep wine-red velvet table under a spotlight. Also called a coin toss, heads or tails picker, or coin flipper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Outfit:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--deep:#2a0610;--wine:#7a1a2e;--ink:#fbeed6;--soft:#e2c3ad;--gold:#f2c14e;--c:min(62vw,36vh,300px);--t:calc(var(--c)*.075)}
+:root[data-theme=light]{--deep:#3b0a17;--wine:#8f2238}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{position:fixed;inset:0}
+body{background:radial-gradient(ellipse 80% 70% at 50% 45%,var(--wine),var(--deep)) var(--deep);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+main{height:100%;display:grid;grid-template-rows:minmax(64px,14%) minmax(0,1fr) auto auto minmax(64px,14%)}
+header,footer{position:relative;display:grid;place-items:center;padding-inline:16px;text-align:center}
+header{padding-top:env(safe-area-inset-top,0px)}
+footer{padding-bottom:env(safe-area-inset-bottom,0px)}
+h1{margin:0;font:800 clamp(32px,6vw,46px)/1.05 Cinzel,Georgia,serif;color:var(--ink)}
+footer p{margin:0;color:var(--soft);font-size:15px}
+.stage{display:grid;place-items:center;padding:8px 16px}
+#coinBtn{background:none;border:0;padding:0;margin:0;cursor:pointer;display:grid;justify-items:center;border-radius:50%;color:inherit}
+#toss{width:var(--c);height:var(--c);perspective:900px}
+#tilt{width:100%;height:100%;transform-style:preserve-3d;transform:rotateX(16deg)}
+#coin{width:100%;height:100%;position:relative;transform-style:preserve-3d;will-change:transform}
+.sl{position:absolute;inset:0;border-radius:50%;background:#a3a9af}
+.sl:nth-child(odd){background:#767d84}
+.face{position:absolute;inset:0;border-radius:50%;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translateZ(calc(var(--t)/2 + .5px))}
+.face.t{transform:rotateX(180deg) translateZ(calc(var(--t)/2 + .5px))}
+.face img{width:100%;height:100%;display:block;border-radius:50%;pointer-events:none;-webkit-user-drag:none}
+#shadow{width:calc(var(--c)*.8);height:calc(var(--c)*.12);margin-top:calc(var(--c)*.02);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.65),transparent)}
+#result{margin:4px 0 0;text-align:center;font:800 clamp(38px,8vw,54px)/1.1 Cinzel,Georgia,serif;color:var(--gold);min-height:1.1em}
+.ctl{--bw:min(240px,64vw);display:grid;justify-items:center;gap:10px;padding:14px 16px 4px}
+#flip{min-height:56px;width:var(--bw);padding:0;border:0;border-radius:999px;background:var(--gold);color:#3b0a17;font:600 19px Outfit,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 0 #a8741a,0 12px 22px rgba(0,0,0,.35)}
+#flip:active{transform:translateY(3px);box-shadow:0 3px 0 #a8741a,0 6px 14px rgba(0,0,0,.35)}
+.tally{width:var(--bw);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center;white-space:nowrap;color:var(--soft);font-size:16px}
+.tally b{color:var(--ink);font-size:20px;margin-left:6px}
+.tally .on b{color:var(--gold)}
+#reset{justify-self:center;min-height:44px;padding:0 6px;background:none;border:0;color:var(--soft);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+@media (prefers-reduced-motion:reduce){#flip:active{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <header><h1>Coin flip</h1></header>
+
+  <div class="stage">
+    <button id="coinBtn" type="button" aria-label="Flip the coin">
+      <div id="toss">
+        <div id="tilt">
+          <div id="coin">
+            <div class="face h"><img src="heads.jpg" alt=""></div>
+            <div class="face t"><img src="tails.jpg" alt=""></div>
+          </div>
+        </div>
+      </div>
+      <div id="shadow"></div>
+    </button>
+  </div>
+
+  <p id="result" aria-live="polite">Heads or tails?</p>
+
+  <div class="ctl">
+    <button id="flip" type="button">Flip</button>
+    <div class="tally">
+      <span id="hs">Heads<b id="hc">0</b></span>
+      <button id="reset" type="button">Reset</button>
+      <span id="ts">Tails<b id="tc">0</b></span>
+    </div>
+  </div>
+
+  <footer><p>Tap the coin or press Flip</p></footer>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const coin = $('coin'), toss = $('toss'), shadow = $('shadow'), out = $('result');
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  let st = { h: 0, t: 0, last: '' }, rot = 0, busy = false;
+
+  // Coin thickness: a stack of thin discs between the two faces, striped like a reeded edge.
+  const n = 16;
+  coin.insertAdjacentHTML('afterbegin', Array.from({ length: n }, (_, i) =>
+    `<i class="sl" style="transform:translateZ(calc(var(--t) * ${(i / (n - 1) - .5).toFixed(3)}))"></i>`).join(''));
+
+  const rand = () => (crypto.getRandomValues(new Uint8Array(1))[0] < 128 ? 'heads' : 'tails');
+
+  function show() {
+    $('hc').textContent = st.h;
+    $('tc').textContent = st.t;
+    out.textContent = st.last === 'heads' ? 'Heads' : st.last === 'tails' ? 'Tails' : 'Heads or tails?';
+    $('hs').classList.toggle('on', st.last === 'heads');
+    $('ts').classList.toggle('on', st.last === 'tails');
+  }
+
+  function flip(face) {
+    if (busy) return;
+    busy = true;
+    face = face || rand();
+    const from = rot, turns = 4 + (Math.random() * 2 | 0);
+    rot = Math.floor(from / 360) * 360 + 360 * turns + (face === 'tails' ? 180 : 0);
+    const d = still.matches ? 0 : 1600;
+    out.textContent = ' ';
+    const a = coin.animate(
+      [{ transform: `rotateX(${from}deg)` }, { transform: `rotateX(${rot}deg)` }],
+      { duration: d, easing: 'cubic-bezier(.25,.7,.35,1)' }
+    );
+    coin.style.transform = `rotateX(${rot}deg)`;
+    if (d) {
+      const k = { duration: d, easing: 'ease-in-out' };
+      toss.animate([{ transform: 'none' }, { transform: 'translateY(-30%) scale(1.14)', offset: .45 }, { transform: 'none' }], k);
+      shadow.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(.55)', opacity: .35, offset: .45 }, { transform: 'none', opacity: 1 }], k);
+    }
+    a.onfinish = () => {
+      st[face[0]]++;
+      st.last = face;
+      show();
+      if (d) out.animate([{ transform: 'scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      busy = false;
+    };
+  }
+
+  // Flip button in thirds: left third lands heads, middle third is random, right third lands tails.
+  // Tapping the coin is always random.
+  $('flip').addEventListener('click', e => {
+    if (!e.detail) return flip();
+    const r = e.currentTarget.getBoundingClientRect(), x = (e.clientX - r.left) / r.width;
+    flip(x < 1 / 3 ? 'heads' : x > 2 / 3 ? 'tails' : undefined);
+  });
+  $('coinBtn').addEventListener('click', () => flip());
+  $('reset').addEventListener('click', () => { if (!busy) { st = { h: 0, t: 0, last: '' }; show(); } });
+
+  const start = d => {
+    if (d && typeof d.h === 'number') st = { h: d.h | 0, t: d.t | 0, last: d.last === 'heads' || d.last === 'tails' ? d.last : '' };
+    rot = st.last === 'tails' ? 180 : 0;
+    coin.style.transform = `rotateX(${rot}deg)`;
+    show();
+  };
+  const hot = window.claude?.hot;
+  hot?.snapshot(() => st);
+  hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body>
+</html>
